@@ -1,28 +1,42 @@
 {% extends "base.html" %}
+{% block title %}Import Excel — Monitoring Transformator{% endblock %}
 {% block content %}
-  <div class="card" style="max-width:760px;margin:0 auto">
+  <div class="card" style="max-width:780px;margin:0 auto">
     <div class="top">
-      <h2 style="margin:0">📥 Import Data Pengukuran Lapangan (Excel)</h2>
-      <a class="btn green" href="{{ url_for('excel.download_template') }}">📄 Download Template .xlsx</a>
+      <div class="head-ico">
+        <span class="icon green">📥</span>
+        <div><h2>Import Data Pengukuran Lapangan</h2>
+        <p class="small" style="margin:2px 0 0">Unggah file Excel (.xlsx) hasil pengukuran dari lapangan</p></div>
+      </div>
+      <a class="btn outline" href="{{ url_for('excel.download_template') }}">📄 Download Template .xlsx</a>
     </div>
     <div class="box-info">
-      <b>Petunjuk Format File Excel (.xlsx):</b><br>
-      1. Unduh template Excel di tombol kanan atas agar struktur kolom sesuai.<br>
-      2. Kolom wajib diisi: <b>Kode Trafo</b> (misal: <code>TR-001</code>), <b>Arus R, S, T</b> (Ampere), dan <b>Tegangan R, S, T</b> (Volt).<br>
-      3. Jika Kode Trafo belum terdaftar di sistem, centang opsi pembuatan master trafo otomatis di bawah ini.<br>
-      4. Sistem otomatis menghitung persentase beban, arus netral, ketidakseimbangan fasa, serta menetapkan status (<b>Normal / Warning / Bahaya</b>).
+      <b>📌 Petunjuk Format File Excel (.xlsx):</b>
+      <ol class="steps">
+        <li>Unduh template Excel di tombol kanan atas agar struktur kolom sesuai.</li>
+        <li>Kolom wajib diisi: <b>Kode Trafo</b> (misal: <code>TR-001</code>), <b>Arus R, S, T</b> (Ampere), dan <b>Tegangan R, S, T</b> (Volt).</li>
+        <li>Jika Kode Trafo belum terdaftar di sistem, centang opsi pembuatan master trafo otomatis di bawah ini.</li>
+        <li>Sistem otomatis menghitung persentase beban, arus netral, ketidakseimbangan fasa, serta menetapkan status (<b>Normal / Warning / Bahaya</b>).</li>
+      </ol>
     </div>
     <form method="POST" enctype="multipart/form-data">
       <label>Pilih File Excel (.xlsx) *</label>
-      <input type="file" name="file" accept=".xlsx" required>
-
-      <label style="display:flex;align-items:center;gap:8px;font-weight:normal;margin-bottom:16px;cursor:pointer">
-        <input type="checkbox" name="auto_create" value="1" checked style="width:auto;margin:0">
-        Otomatis daftarkan trafo baru jika Kode Trafo di Excel belum ada di database
+      <label class="dropzone">
+        <span class="dz-ico">📄</span>
+        <span class="dz-main">Klik untuk memilih file Excel</span>
+        <span class="small">atau drag & drop file ke area ini — format .xlsx</span>
+        <input type="file" name="file" accept=".xlsx" required>
       </label>
 
-      <button class="btn">🚀 Proses & Import Data</button>
-      <a class="btn gray" href="{{ url_for('dashboard.index') }}">Batal</a>
+      <label class="check">
+        <input type="checkbox" name="auto_create" value="1" checked>
+        <span>Otomatis daftarkan trafo baru jika Kode Trafo di Excel belum ada di database</span>
+      </label>
+
+      <div class="form-actions">
+        <button class="btn">🚀 Proses & Import Data</button>
+        <a class="btn outline" href="{{ url_for('dashboard.index') }}">Batal</a>
+      </div>
     </form>
   </div>
 {% endblock %}

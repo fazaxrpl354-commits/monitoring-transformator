@@ -1,10 +1,20 @@
 {% extends "base.html" %}
+{% block title %}Login — Monitoring Transformator{% endblock %}
 {% block content %}
-  <div class="card login"><h2>🔐 Login</h2>
-  <form method="POST">
-    <input type="hidden" name="next" value="{{ nxt }}">
-    <label>Username</label><input name="username" required autofocus autocomplete="username" value="{{ username }}">
-    <label>Password</label><input type="password" name="password" required autocomplete="current-password">
-    <button class="btn">Masuk</button>
-  </form></div>
+  <div class="login-wrap">
+    <div class="login-card">
+      <div class="login-brand">🔐</div>
+      <h2>Selamat Datang</h2>
+      <p class="sub">Silakan login untuk membuka dashboard monitoring transformator</p>
+      <form method="POST">
+        <input type="hidden" name="next" value="{{ nxt }}">
+        <label>Username</label>
+        <input name="username" required autofocus autocomplete="username" value="{{ username }}" placeholder="Masukkan username">
+        <label>Password</label>
+        <input type="password" name="password" required autocomplete="current-password" placeholder="Masukkan password">
+        <button class="btn block">Masuk →</button>
+      </form>
+    </div>
+    <p class="footer">Aplikasi demo · monitoring & maintenance transformator</p>
+  </div>
 {% endblock %}

@@ -1,10 +1,17 @@
 {% extends "base.html" %}
+{% block title %}Monitoring — Monitoring Transformator{% endblock %}
 {% block content %}
-  <div class="top"><h2 style="margin:0">Monitoring Realtime</h2>
-    <div style="display:flex;gap:8px;align-items:center">
+  <div class="top">
+    <div class="head-ico">
+      <span class="icon blue">📡</span>
+      <div><h2>Monitoring Realtime</h2>
+      <p class="small" style="margin:2px 0 0">Data kondisi trafo {{ sel.kode }} — {{ sel.lokasi }}</p></div>
+    </div>
+    <div class="toolbar">
+      <span class="live" id="live-chip" {% if last.sumber == 'ukur' %}hidden{% endif %}>Live · simulasi</span>
       <form method="POST" action="{{ url_for('monitoring.reset_simulasi', id=sel.id) }}" style="margin:0"
             id="form-simulasi" {% if last.sumber != 'ukur' %}hidden{% endif %}>
-        <button class="btn gray" title="Kembali ke mode demo simulasi otomatis">🔄 Mode Simulasi</button>
+        <button class="btn outline sm" title="Kembali ke mode demo simulasi otomatis">🔄 Mode Simulasi</button>
       </form>
       <form method="GET" style="margin:0"><select name="id" onchange="this.form.submit()" style="margin:0">
         {% for t in trafos %}<option value="{{ t.id }}" {{ 'selected' if t.id == sel.id }}>{{ t.kode }} — {{ t.lokasi }}</option>{% endfor %}
@@ -18,10 +25,14 @@
   <div class="alert yellow" id="alert-warning" {% if last.status != 'Warning' %}hidden{% endif %}>⚠️ <b>WARNING:</b> beban atau suhu perlu diperhatikan.</div>
 
   <div class="grid">
-    <div class="card"><h3>Tegangan (R-N)</h3><div class="big" id="v-tegangan">{{ last.tegangan_r }} V</div></div>
-    <div class="card"><h3 id="v-arus-label">Arus {{ 'rata-rata R,S,T' if detail }}</h3><div class="big" id="v-arus">{{ last.arus }} A</div></div>
-    <div class="card"><h3>Suhu</h3><div class="big" id="v-suhu">{{ last.suhu|nz('°C') }}</div></div>
-    <div class="card"><h3>Beban</h3><div class="big" id="v-beban">{{ last.beban }} %</div></div>
+    <div class="card metric"><div class="stat-head"><h3>Tegangan (R-N)</h3><span class="icon green">⚡</span></div>
+      <div class="val t-green" id="v-tegangan">{{ last.tegangan_r }} V</div></div>
+    <div class="card metric"><div class="stat-head"><h3 id="v-arus-label">Arus {{ 'rata-rata R,S,T' if detail }}</h3><span class="icon blue">🔌</span></div>
+      <div class="val t-blue" id="v-arus">{{ last.arus }} A</div></div>
+    <div class="card metric"><div class="stat-head"><h3>Suhu</h3><span class="icon red">🌡️</span></div>
+      <div class="val t-red" id="v-suhu">{{ last.suhu|nz('°C') }}</div></div>
+    <div class="card metric"><div class="stat-head"><h3>Beban</h3><span class="icon amber">📈</span></div>
+      <div class="val t-amber" id="v-beban">{{ last.beban }} %</div></div>
   </div>
 
   <div class="card" id="card-detail" {% if not detail %}hidden{% endif %}><h3>Detail Pengukuran 3 Fasa (R, S, T, N)</h3>
@@ -32,18 +43,23 @@
         <tr><td><b>Tegangan (V)</b></td><td>{{ detail.tegangan.R|nz }}</td><td>{{ detail.tegangan.S|nz }}</td><td>{{ detail.tegangan.T|nz }}</td><td>-</td></tr>
       </table>
       <p class="small" style="margin-top:12px">
-        Beban Terukur: <b>{{ detail.kva|nz('kVA') }}</b> dari kapasitas <b>{{ sel.kapasitas }}</b>  | 
-        Arus Netral: <b>{{ detail.netral_pct|nz('%') }}</b>  | 
-        Ketidakseimbangan Beban: <b>{{ detail.tidak_seimbang_pct|nz('%') }}</b>  | 
+        Beban Terukur: <b>{{ detail.kva|nz('kVA') }}</b> dari kapasitas <b>{{ sel.kapasitas }}</b>  |
+        Arus Netral: <b>{{ detail.netral_pct|nz('%') }}</b>  |
+        Ketidakseimbangan Beban: <b>{{ detail.tidak_seimbang_pct|nz('%') }}</b>  |
         Keterangan: <b>{{ detail.ket|nz }}</b>
       </p>{% endif %}
     </div>
   </div>
 
-  <div class="card" id="card-grafik" {% if chart.beban|length <= 1 %}hidden{% endif %}><h3>Grafik <span id="v-jumlah-grafik">{{ chart.beban|length }}</span> data terakhir  
-    <span style="color:#2563eb">■ Beban %</span>
-    <span style="color:#dc2626">■ Suhu °C</span>
-    <span style="color:#15803d">■ Tegangan V</span></h3>
+  <div class="card" id="card-grafik" {% if chart.beban|length <= 1 %}hidden{% endif %}>
+    <div class="top">
+      <h3>Grafik <span id="v-jumlah-grafik">{{ chart.beban|length }}</span> data terakhir</h3>
+      <div class="legend-set">
+        <span class="legend"><i class="c-blue"></i>Beban %</span>
+        <span class="legend"><i class="c-red"></i>Suhu °C</span>
+        <span class="legend"><i class="c-green"></i>Tegangan V</span>
+      </div>
+    </div>
     <canvas id="c"></canvas></div>
 
   <script>
@@ -62,7 +78,7 @@
 
   function line(v, min, max, col, w, h, x) {
     if (!v.length) return;
-    x.strokeStyle = col; x.lineWidth = 2; x.beginPath();
+    x.strokeStyle = col; x.lineWidth = 2; x.lineJoin = "round"; x.lineCap = "round"; x.beginPath();
     v.forEach((a, i) => {
       const px = 10 + (w - 20) * i / (v.length - 1 || 1),
             py = h - 10 - (h - 20) * (a - min) / (max - min);
@@ -74,6 +90,11 @@
   function drawChart(chart) {
     const w = cv.width = cv.clientWidth, h = cv.height = cv.clientHeight, x = cv.getContext("2d");
     x.clearRect(0, 0, w, h);
+    x.strokeStyle = "#e2e8f0"; x.lineWidth = 1;
+    for (let gy = 1; gy < 4; gy++) {
+      const py = 10 + (h - 20) * gy / 4;
+      x.beginPath(); x.moveTo(10, py); x.lineTo(w - 10, py); x.stroke();
+    }
     line(chart.beban, 0, 100, "#2563eb", w, h, x);
     line(chart.suhu, 30, 100, "#dc2626", w, h, x);
     line(chart.tegangan, 200, 240, "#15803d", w, h, x);
@@ -89,9 +110,9 @@
         <tr><td><b>Tegangan (V)</b></td><td>${fmt(det.tegangan.R)}</td><td>${fmt(det.tegangan.S)}</td><td>${fmt(det.tegangan.T)}</td><td>-</td></tr>
       </table>
       <p class="small" style="margin-top:12px">
-        Beban Terukur: <b>${fmt(det.kva, "kVA")}</b> dari kapasitas <b>{{ sel.kapasitas }}</b>  | 
-        Arus Netral: <b>${fmt(det.netral_pct, "%")}</b>  | 
-        Ketidakseimbangan Beban: <b>${fmt(det.tidak_seimbang_pct, "%")}</b>  | 
+        Beban Terukur: <b>${fmt(det.kva, "kVA")}</b> dari kapasitas <b>{{ sel.kapasitas }}</b>  |
+        Arus Netral: <b>${fmt(det.netral_pct, "%")}</b>  |
+        Ketidakseimbangan Beban: <b>${fmt(det.tidak_seimbang_pct, "%")}</b>  |
         Keterangan: <b>${fmt(det.ket)}</b>
       </p>`;
   }
@@ -112,6 +133,7 @@
     $("info-ukur").hidden = !ukur;
     $("info-sim").hidden = ukur;
     $("form-simulasi").hidden = !ukur;
+    $("live-chip").hidden = ukur;
     if (ukur) $("v-waktu").textContent = last.waktu;
 
     renderDetail(det);
@@ -128,7 +150,6 @@
   async function poll() {
     try {
       const r = await fetch(API_URL, { headers: { "Accept": "application/json" }, cache: "no-store" });
-      // sesi habis (redirect ke /login) atau server kirim non-JSON -> hentikan polling
       if (r.redirected || !String(r.headers.get("content-type") || "").includes("application/json")) {
         stopPolling();
         return;
