@@ -1,0 +1,3 @@
+{% macro aksi(r) %}<a class="btn" href="{{ url_for('transformator.form', id=r.id) }}">Edit</a>
+      <form method="POST" action="{{ url_for('transformator.hapus', id=r.id) }}" style="display:inline"
+        onsubmit="return confirm('Hapus trafo ini?')"><button class="btn red">Hapus</button></form>{% endmacro %}

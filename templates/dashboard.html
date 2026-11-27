@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% from "_macros.html" import aksi %}
+{% block content %}
+  <div class="grid">
+    <div class="card"><h3>Total Trafo</h3><div class="num">{{ s.total }}</div></div>
+    <div class="card"><h3>Normal</h3><div class="num" style="color:#15803d">{{ s.Normal }}</div></div>
+    <div class="card"><h3>Warning</h3><div class="num" style="color:#d97706">{{ s.Warning }}</div></div>
+    <div class="card"><h3>Bahaya</h3><div class="num" style="color:#dc2626">{{ s.Bahaya }}</div></div>
+  </div>
+
+  <div class="card"><div class="top"><h2 style="margin:0">Kondisi Terkini</h2>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <a class="btn green" href="{{ url_for('excel.import_excel') }}">📥 Import Hasil Ukur Excel</a>
+      <form method="GET" style="display:flex;gap:6px"><input name="q" value="{{ q }}" placeholder="Cari kode / alamat..." style="margin:0">
+        <button class="btn">Cari</button></form>
+    </div></div>
+  <p class="small">Diurutkan dari yang paling kritis. Menampilkan {{ shown|length }} dari {{ total_view }} trafo{{ ' (gunakan pencarian untuk melihat yang lain)' if total_view > shown|length }}.</p>
+  <table><tr><th>Kode</th><th>Lokasi</th><th>Daya</th><th>Tegangan</th><th>Arus</th><th>Suhu</th><th>Beban</th><th>Sumber</th><th>Status</th><th>Aksi</th></tr>
+  {% for r in shown %}<tr><td><b><a href="{{ url_for('monitoring.monitoring', id=r.id) }}">{{ r.kode }}</a></b></td>
+    <td>{{ r.lokasi }}</td><td>{{ r.kapasitas }}</td><td>{{ r.tegangan_r }} V</td><td>{{ r.arus }} A</td>
+    <td>{{ r.suhu|nz('°C') }}</td><td>{{ r.beban }}%</td>
+    <td><span class="badge {{ 'blue' if r.sumber == 'ukur' else 'gray' }}">{{ 'Hasil Ukur' if r.sumber == 'ukur' else 'Simulasi' }}</span></td>
+    <td><span class="badge {{ W[r.mon_status] }}">{{ r.mon_status }}</span></td>
+    <td>{{ aksi(r) }}</td></tr>
+  {% else %}<tr><td colspan="10">Tidak ada data.</td></tr>{% endfor %}</table></div>
+
+  <div class="card"><h2 style="margin-top:0">Jadwal Maintenance</h2>
+  {% if not jadwal %}<p class="small">Belum ada jadwal. Atur tanggal maintenance lewat tombol Edit pada trafo.</p>{% else %}
+  <table><tr><th>Kode</th><th>Tanggal</th><th>Jenis</th><th>Teknisi</th><th>Jadwal</th><th>Kondisi</th><th>Aksi</th></tr>
+  {% for r in jadwal %}<tr><td><b>{{ r.kode }}</b></td>
+    <td>{{ r.tanggal_maintenance }}</td><td>{{ r.jenis_maintenance }}</td><td>{{ r.teknisi or '-' }}</td>
+    <td><span class="badge {{ W[sw(r.tanggal_maintenance, r.status)] }}">{{ sw(r.tanggal_maintenance, r.status) }}</span></td>
+    <td><span class="badge {{ W[r.kondisi] }}">{{ r.kondisi }}</span></td>
+    <td>{{ aksi(r) }}</td></tr>{% endfor %}
+  </table>{% endif %}</div>
+{% endblock %}

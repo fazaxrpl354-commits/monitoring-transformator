@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block content %}
+  <div class="card"><h2 style="margin-top:0">{{ 'Edit' if row else 'Tambah' }} Transformator</h2>
+  <form method="POST" class="form">
+    <div><label>Kode *</label><input name="kode" required value="{{ row.kode if row }}" placeholder="TR-004"></div>
+    <div><label>Lokasi *</label><input name="lokasi" required value="{{ row.lokasi if row }}"></div>
+    <div><label>Kapasitas *</label><input name="kapasitas" required value="{{ row.kapasitas if row }}" placeholder="250 kVA"></div>
+    <div><label>Merk</label><input name="merk" value="{{ row.merk or '' if row }}"></div>
+    <div><label>Tanggal Maintenance *</label><input type="date" name="tanggal_maintenance" required value="{{ row.tanggal_maintenance if row }}"></div>
+    <div><label>Jenis Maintenance</label><select name="jenis_maintenance">
+      {% for j in ['Preventive Maintenance','Inspection','Corrective Maintenance','Testing','Cleaning'] %}
+      <option {{ 'selected' if row and row.jenis_maintenance == j }}>{{ j }}</option>{% endfor %}</select></div>
+    <div><label>Teknisi</label><input name="teknisi" value="{{ row.teknisi or '' if row }}"></div>
+    <div><label>Status</label><select name="status">
+      {% for s in ['Terjadwal','Selesai','Dibatalkan'] %}<option {{ 'selected' if row and row.status == s }}>{{ s }}</option>{% endfor %}</select></div>
+    <div><label>Kondisi</label><select name="kondisi">
+      {% for k in ['Baik','Perlu Perhatian','Rusak'] %}<option {{ 'selected' if row and row.kondisi == k }}>{{ k }}</option>{% endfor %}</select></div>
+    <div class="full"><label>Catatan</label><textarea name="catatan" rows="3">{{ row.catatan or '' if row }}</textarea></div>
+    <div class="full"><button class="btn">💾 Simpan</button> <a class="btn gray" href="{{ url_for('dashboard.index') }}">Batal</a></div>
+  </form></div>
+{% endblock %}

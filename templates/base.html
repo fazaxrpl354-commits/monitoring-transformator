@@ -1,0 +1,50 @@
+<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Monitoring Transformator</title>
+<style>
+*{box-sizing:border-box} body{margin:0;font-family:Arial,sans-serif;background:#f4f7fb;color:#1f2937}
+nav{background:#0f3d5e;color:#fff;padding:16px 5%;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
+nav h2{margin:0} nav a{color:#fff;text-decoration:none;margin-left:18px;font-size:14px}
+nav a:hover{text-decoration:underline}
+nav .user{margin-left:18px;font-size:13px;opacity:.85} nav form{display:inline;margin-left:14px}
+nav .btn{padding:6px 12px;font-size:13px;background:#dc2626}
+.wrap{width:92%;max-width:1200px;margin:24px auto}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:18px}
+.card{background:#fff;padding:18px;border-radius:12px;box-shadow:0 2px 10px rgba(0,0,0,.07);margin-bottom:18px}
+.grid .card{margin:0} .card h3{margin:0 0 6px;font-size:13px;color:#64748b} .num{font-size:30px;font-weight:bold}
+table{width:100%;border-collapse:collapse} th,td{padding:10px;border-bottom:1px solid #e5e7eb;text-align:left;font-size:14px}
+th{background:#eaf2f8}
+.badge{padding:4px 10px;border-radius:20px;font-size:12px;font-weight:bold}
+.green{background:#dcfce7;color:#166534}.yellow{background:#fef3c7;color:#92400e}
+.red{background:#fee2e2;color:#991b1b}.blue{background:#dbeafe;color:#1e40af}
+.gray{background:#e5e7eb;color:#374151}
+.btn{border:0;padding:9px 14px;border-radius:7px;cursor:pointer;text-decoration:none;color:#fff;background:#0f6fae;font-size:14px;display:inline-block}
+.btn.green{background:#15803d;color:#fff}.btn.red{background:#dc2626;color:#fff}.btn.gray{background:#64748b}
+input,select,textarea{width:100%;padding:9px;border:1px solid #cbd5e1;border-radius:7px;margin:4px 0 12px}
+label{font-size:13px;font-weight:bold} .form{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}
+.full{grid-column:1/-1} .flash{background:#dcfce7;color:#166534;padding:12px;border-radius:8px;margin-bottom:14px}
+.flash.err{background:#fee2e2;color:#991b1b}
+.alert{padding:12px;border-radius:8px;margin-bottom:14px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.big{font-size:26px;font-weight:bold;margin-top:6px} .small{font-size:12px;color:#64748b}
+.login{max-width:380px;margin:60px auto 0} .login .btn{width:100%;padding:11px}
+.login h2{margin-top:0;text-align:center}
+.box-info{background:#f8fafc;border:1px solid #cbd5e1;padding:14px;border-radius:8px;margin-bottom:16px;font-size:13px;line-height:1.6}
+canvas{width:100%;height:300px}
+@media(max-width:800px){.grid{grid-template-columns:1fr 1fr}.form{grid-template-columns:1fr}table{display:block;overflow-x:auto}}
+</style></head><body>
+<nav><h2>⚡ Monitoring Transformator</h2>
+{% if session.get('user') %}
+<div>
+  <a href="{{ url_for('dashboard.index') }}">Dashboard</a>
+  <a href="{{ url_for('monitoring.monitoring') }}">Monitoring</a>
+  <a href="{{ url_for('transformator.form') }}">+ Tambah Trafo</a>
+  <a href="{{ url_for('excel.import_excel') }}">📥 Import Excel</a>
+  <span class="user">👤 {{ session.get('nama') or session.get('user') }}</span>
+  <form method="POST" action="{{ url_for('auth.logout') }}"><button class="btn">Logout</button></form>
+</div>
+{% endif %}</nav>
+<div class="wrap">
+{% for cat, m in get_flashed_messages(with_categories=true) %}<div class="flash {{ 'err' if cat == 'error' }}">{{ m }}</div>{% endfor %}
+{% block content %}{% endblock %}
+</div></body></html>

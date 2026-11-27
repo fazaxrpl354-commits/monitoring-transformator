@@ -1,0 +1,146 @@
+{% extends "base.html" %}
+{% block content %}
+  <div class="top"><h2 style="margin:0">Monitoring Realtime</h2>
+    <div style="display:flex;gap:8px;align-items:center">
+      <form method="POST" action="{{ url_for('monitoring.reset_simulasi', id=sel.id) }}" style="margin:0"
+            id="form-simulasi" {% if last.sumber != 'ukur' %}hidden{% endif %}>
+        <button class="btn gray" title="Kembali ke mode demo simulasi otomatis">🔄 Mode Simulasi</button>
+      </form>
+      <form method="GET" style="margin:0"><select name="id" onchange="this.form.submit()" style="margin:0">
+        {% for t in trafos %}<option value="{{ t.id }}" {{ 'selected' if t.id == sel.id }}>{{ t.kode }} — {{ t.lokasi }}</option>{% endfor %}
+      </select></form>
+    </div></div>
+
+  <p class="small" id="info-ukur" {% if last.sumber != 'ukur' %}hidden{% endif %}>📋 Data hasil <b>pengukuran lapangan (Import Excel)</b> tersimpan, waktu ukur: <b id="v-waktu">{{ last.waktu }}</b>. (Auto-refresh simulasi dijeda agar data ukur tidak tertimpa).</p>
+  <p class="small" id="info-sim" {% if last.sumber == 'ukur' %}hidden{% endif %}>Mode demo: data simulasi, kartu & grafik diperbarui otomatis tiap 3 detik <b>tanpa reload halaman</b>. Impor Excel dari tab lain langsung terdeteksi di sini.</p>
+
+  <div class="alert red" id="alert-bahaya" {% if last.status != 'Bahaya' %}hidden{% endif %}>🚨 <b>BAHAYA:</b> trafo berada pada kondisi kritis (beban/suhu melewati batas)!</div>
+  <div class="alert yellow" id="alert-warning" {% if last.status != 'Warning' %}hidden{% endif %}>⚠️ <b>WARNING:</b> beban atau suhu perlu diperhatikan.</div>
+
+  <div class="grid">
+    <div class="card"><h3>Tegangan (R-N)</h3><div class="big" id="v-tegangan">{{ last.tegangan_r }} V</div></div>
+    <div class="card"><h3 id="v-arus-label">Arus {{ 'rata-rata R,S,T' if detail }}</h3><div class="big" id="v-arus">{{ last.arus }} A</div></div>
+    <div class="card"><h3>Suhu</h3><div class="big" id="v-suhu">{{ last.suhu|nz('°C') }}</div></div>
+    <div class="card"><h3>Beban</h3><div class="big" id="v-beban">{{ last.beban }} %</div></div>
+  </div>
+
+  <div class="card" id="card-detail" {% if not detail %}hidden{% endif %}><h3>Detail Pengukuran 3 Fasa (R, S, T, N)</h3>
+    <div id="detail-body">{% if detail %}
+      <table>
+        <tr><th>Parameter</th><th>Fasa R</th><th>Fasa S</th><th>Fasa T</th><th>Netral (N)</th></tr>
+        <tr><td><b>Arus (A)</b></td><td>{{ detail.arus.R|nz }}</td><td>{{ detail.arus.S|nz }}</td><td>{{ detail.arus.T|nz }}</td><td>{{ detail.arus.N|nz }}</td></tr>
+        <tr><td><b>Tegangan (V)</b></td><td>{{ detail.tegangan.R|nz }}</td><td>{{ detail.tegangan.S|nz }}</td><td>{{ detail.tegangan.T|nz }}</td><td>-</td></tr>
+      </table>
+      <p class="small" style="margin-top:12px">
+        Beban Terukur: <b>{{ detail.kva|nz('kVA') }}</b> dari kapasitas <b>{{ sel.kapasitas }}</b>  | 
+        Arus Netral: <b>{{ detail.netral_pct|nz('%') }}</b>  | 
+        Ketidakseimbangan Beban: <b>{{ detail.tidak_seimbang_pct|nz('%') }}</b>  | 
+        Keterangan: <b>{{ detail.ket|nz }}</b>
+      </p>{% endif %}
+    </div>
+  </div>
+
+  <div class="card" id="card-grafik" {% if chart.beban|length <= 1 %}hidden{% endif %}><h3>Grafik <span id="v-jumlah-grafik">{{ chart.beban|length }}</span> data terakhir  
+    <span style="color:#2563eb">■ Beban %</span>
+    <span style="color:#dc2626">■ Suhu °C</span>
+    <span style="color:#15803d">■ Tegangan V</span></h3>
+    <canvas id="c"></canvas></div>
+
+  <script>
+  const API_URL = "{{ url_for('api.monitoring_json', id=sel.id) }}";
+  const POLL_MS = 3000;
+
+  const $ = (id) => document.getElementById(id);
+  const cv = $("c");
+
+  function fmt(v, u) {
+    if (v === null || v === undefined || v === "") return "-";
+    let s = String(v);
+    if (typeof v === "number" && Number.isInteger(v)) s = String(v);
+    return (s + " " + (u || "")).trim();
+  }
+
+  function line(v, min, max, col, w, h, x) {
+    if (!v.length) return;
+    x.strokeStyle = col; x.lineWidth = 2; x.beginPath();
+    v.forEach((a, i) => {
+      const px = 10 + (w - 20) * i / (v.length - 1 || 1),
+            py = h - 10 - (h - 20) * (a - min) / (max - min);
+      i ? x.lineTo(px, py) : x.moveTo(px, py);
+    });
+    x.stroke();
+  }
+
+  function drawChart(chart) {
+    const w = cv.width = cv.clientWidth, h = cv.height = cv.clientHeight, x = cv.getContext("2d");
+    x.clearRect(0, 0, w, h);
+    line(chart.beban, 0, 100, "#2563eb", w, h, x);
+    line(chart.suhu, 30, 100, "#dc2626", w, h, x);
+    line(chart.tegangan, 200, 240, "#15803d", w, h, x);
+  }
+
+  function renderDetail(det) {
+    if (!det) { $("card-detail").hidden = true; return; }
+    $("card-detail").hidden = false;
+    $("detail-body").innerHTML = `
+      <table>
+        <tr><th>Parameter</th><th>Fasa R</th><th>Fasa S</th><th>Fasa T</th><th>Netral (N)</th></tr>
+        <tr><td><b>Arus (A)</b></td><td>${fmt(det.arus.R)}</td><td>${fmt(det.arus.S)}</td><td>${fmt(det.arus.T)}</td><td>${fmt(det.arus.N)}</td></tr>
+        <tr><td><b>Tegangan (V)</b></td><td>${fmt(det.tegangan.R)}</td><td>${fmt(det.tegangan.S)}</td><td>${fmt(det.tegangan.T)}</td><td>-</td></tr>
+      </table>
+      <p class="small" style="margin-top:12px">
+        Beban Terukur: <b>${fmt(det.kva, "kVA")}</b> dari kapasitas <b>{{ sel.kapasitas }}</b>  | 
+        Arus Netral: <b>${fmt(det.netral_pct, "%")}</b>  | 
+        Ketidakseimbangan Beban: <b>${fmt(det.tidak_seimbang_pct, "%")}</b>  | 
+        Keterangan: <b>${fmt(det.ket)}</b>
+      </p>`;
+  }
+
+  function render(d) {
+    const last = d.last, det = d.detail;
+
+    $("v-tegangan").textContent = fmt(last.tegangan_r, "V");
+    $("v-arus").textContent = fmt(last.arus, "A");
+    $("v-arus-label").textContent = det ? "Arus rata-rata R,S,T" : "Arus";
+    $("v-suhu").textContent = fmt(last.suhu, "°C");
+    $("v-beban").textContent = fmt(last.beban, "%");
+
+    $("alert-bahaya").hidden = last.status !== "Bahaya";
+    $("alert-warning").hidden = last.status !== "Warning";
+
+    const ukur = last.sumber === "ukur";
+    $("info-ukur").hidden = !ukur;
+    $("info-sim").hidden = ukur;
+    $("form-simulasi").hidden = !ukur;
+    if (ukur) $("v-waktu").textContent = last.waktu;
+
+    renderDetail(det);
+
+    const n = d.chart.beban.length;
+    $("card-grafik").hidden = n <= 1;
+    $("v-jumlah-grafik").textContent = n;
+    if (n > 1) drawChart(d.chart);
+  }
+
+  let timer = null;
+  function stopPolling() { if (timer) { clearInterval(timer); timer = null; } }
+
+  async function poll() {
+    try {
+      const r = await fetch(API_URL, { headers: { "Accept": "application/json" }, cache: "no-store" });
+      // sesi habis (redirect ke /login) atau server kirim non-JSON -> hentikan polling
+      if (r.redirected || !String(r.headers.get("content-type") || "").includes("application/json")) {
+        stopPolling();
+        return;
+      }
+      if (!r.ok) return;
+      render(await r.json());
+    } catch (e) {
+      // server sementara tidak terjangkau, coba lagi di siklus berikutnya
+    }
+  }
+
+  drawChart({{ chart|tojson }});
+  timer = setInterval(poll, POLL_MS);
+  </script>
+{% endblock %}
